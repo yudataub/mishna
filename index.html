@@ -146,6 +146,14 @@ main{padding:8px 16px 60px}
   .search select{flex:1 1 40%}.tools{padding:8px 12px}.row{padding:9px 12px}.side{width:100%;justify-content:flex-start;padding-inline-start:0}
   .th{width:50px;height:64px}.th.wide{width:80px;height:52px}.ti{flex:1 1 calc(100% - 100px)}
   .grid .rows{grid-template-columns:1fr 1fr;gap:10px;padding:10px}.grid .ti{flex:0 0 auto}.grid .ti .name{font-size:.92rem}}
+.botbox{display:flex;flex-direction:column;gap:6px;margin:14px 16px 4px;padding:14px 18px;border-radius:18px;background:linear-gradient(135deg,#6b4415,#a8732e);color:#fff;box-shadow:0 6px 20px rgba(107,68,21,.25)}
+.botbox b{font-size:1.25em}
+.botbox span{opacity:.95}
+.botbox div{display:flex;gap:8px}
+.botbox input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:0;border-radius:12px}
+.botbox button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:12px;background:#fff;color:#6b4415;cursor:pointer}
+.botbox a{color:#fff;font-size:.9em;align-self:flex-start}
+.botbox iframe{width:100%;height:min(560px,75vh);border:0;border-radius:12px;background:#f7f4ee}
 </style>
 <link rel="canonical" href="https://yudataub.github.io/mishna/">
 <script async src="https://www.kol-toda.co.il/a.js"></script>
@@ -480,6 +488,14 @@ fetch("data.json").then(r => r.json()).then(data => {
     const hd = document.querySelector("header");
     hd.classList.add("hero");
     hd.style.backgroundImage = `linear-gradient(to left, rgba(30,27,75,.92) 0%, rgba(30,27,75,.72) 38%, rgba(30,27,75,.15) 75%, rgba(30,27,75,0)), url("${D.hero}")`;
+  }
+  if (D.bot) {   // the topic's AI bot right under the header (5.12.2026 – user: "את הבוט צריך לשים בראש הדף"); fields: u, t, d, ph
+    const B = D.bot, full = `<a href="${esc(B.u)}" target="_blank" rel="noopener">פתיחת הבוט במסך מלא ←</a>`;
+    document.querySelector("header").insertAdjacentHTML("afterend", `<div class="wrap"><form class="botbox" id="botbox"><b>${esc(B.t)}</b>${B.d ? `<span>${esc(B.d)}</span>` : ""}<div><input id="botq" placeholder="${esc(B.ph || "")}" autocomplete="off" aria-label="שאלה לבוט"><button>שאלו</button></div>${full}</form></div>`);
+    document.getElementById("botbox").onsubmit = e => {
+      e.preventDefault(); const q = document.getElementById("botq").value.trim(); if (!q) return;
+      e.target.innerHTML = `<b>${esc(B.t)}</b><iframe src="${esc(B.u)}?embed=1&q=${encodeURIComponent(q)}" title="${esc(B.t)}"></iframe>${full}`;
+    };
   }
   document.getElementById("title").textContent = "קטלוג חומרים – " + T;
   if (D.q) document.getElementById("q").placeholder = D.q;
