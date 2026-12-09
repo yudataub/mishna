@@ -79,6 +79,7 @@ h1{margin:0;font-size:1.6rem;font-weight:800}
 @media (max-width:640px){.tabs.big{grid-template-columns:1fr 1fr;gap:10px;padding:12px 12px 4px}
   .tabs.big .tab.tile .tl{padding:7px 9px 9px}.tabs.big .tab.tile .tl b{font-size:.95rem}.tabs.big .tab.tile .tl small{font-size:.76rem}}
 main{padding:8px 16px 60px}
+.picks{background:#fffbeb;border:2px solid #fcd34d;border-radius:18px;padding:12px 14px 4px;margin:18px 0 8px}.picks h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 10px;padding:0 0 8px;border-bottom:3px solid #fde68a}.picks h4 .ph{font-size:1.22rem;font-weight:800;color:#b45309}.picks h4 small{font-size:.88rem;font-weight:500;color:var(--muted)}
 .cat{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:26px 0;overflow:hidden;box-shadow:0 2px 10px rgba(30,36,51,.06)}
 .cat>summary{list-style:none;cursor:pointer;padding:14px 18px;font-weight:800;font-size:1.18rem;display:flex;justify-content:space-between;align-items:center;
   background:linear-gradient(90deg,var(--cs,#eef0ff),#fff 70%);border-bottom:2px solid var(--cs,#e0e4ff);color:#1e1b4b;border-top:5px solid var(--cc,#4f46e5)}
@@ -368,7 +369,7 @@ function render() {
   const cross = !!state.q.trim() || state.fmt === "fav" || isGroup(state.tab);
   if (!items.length) { main.innerHTML = `<div class="empty">${state.fmt === "fav" ? "עוד לא שמרתם חומרים – לוחצים על ♡ ליד חומר כדי לשמור אותו כאן" : "לא נמצאו חומרים. נסו מילה אחרת או לשונית אחרת."}</div>`; return; }
   const byCat = {}; items.forEach(i => (byCat[i.c] = byCat[i.c] || []).push(i));
-  main.innerHTML = D.cats.filter(c => byCat[c.k]).map(c => {
+  main.innerHTML = picksBox(items, cross) + D.cats.filter(c => byCat[c.k]).map(c => {
     const list = sortItems(byCat[c.k]);
     const first = list.slice(0, PAGE).map(i => rowHtml(i, cross)).join("");
     const rest = list.length > PAGE ? `<button class="more" data-cat="${c.k}">הצגת כל ${list.length}</button>` : "";
@@ -378,6 +379,20 @@ function render() {
   loadRatings(items);
 }
 
+// my picks (the user, 9.12.2026): what this visitor gave 5 stars goes to the top of the page, even from the third part or kind
+let PICK_BASE = [], PICK_CROSS = false;
+function picksInner(items, cross) {
+  const a = sortItems(items.filter(i => MINE[keyOf(i)] === 5));
+  return a.length ? `<section class="picks"><h4><span class="ph">⭐ הנבחרים שלי</span><small>${a.length === 1 ? "חומר אחד שנתתם לו" : a.length + " חומרים שנתתם להם"} 5 כוכבים</small></h4>` +
+    `<div class="rows">${a.map(i => rowHtml(i, cross, true)).join("")}</div></section>` : "";
+}
+function picksBox(items, cross) { PICK_BASE = items; PICK_CROSS = cross; return `<div id="picks">${picksInner(items, cross)}</div>`; }
+function refreshPicks() {
+  const b = document.getElementById("picks"); if (!b) return;
+  const above = b.getBoundingClientRect().bottom <= 0, h = b.offsetHeight;
+  b.innerHTML = picksInner(PICK_BASE, PICK_CROSS);
+  if (above) window.scrollBy(0, b.offsetHeight - h);   // the box is above the screen: the material in view stays where it was
+}
 async function loadRatings(items) {
   const api = window.__ratingsApi; if (!api) return;
   const ids = items.slice(0, 400).flatMap(idsOf);
@@ -427,8 +442,9 @@ document.addEventListener("click", async e => {
   if (t.dataset.rate) {
     const v = +t.dataset.rate, old = MINE[k] || 0; if (v === old) return;
     MINE[k] = v; save("mine", MINE);
-    row.querySelectorAll(".picker button").forEach(b => b.classList.toggle("on", +b.dataset.rate <= v));
-    row.querySelector(".picker").classList.remove("open");
+    document.querySelectorAll(".row").forEach(r => { if (r.dataset.id !== k) return;   // a material in "my picks" is also in its own place
+      r.querySelectorAll(".picker button").forEach(b => b.classList.toggle("on", +b.dataset.rate <= v)); r.querySelector(".picker").classList.remove("open"); });
+    if (v === 5 || old === 5) refreshPicks();
     try { await window.__ratingsApi.submitRating(k, v, old); window.__ratingsApi.ratingsCache.delete(k); loadRatings([BYKEY[k]]); } catch (err) { console.error(err); }
   }
 });
